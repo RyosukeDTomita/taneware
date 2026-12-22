@@ -1,0 +1,10 @@
+packages: .
+
+source-repository-package
+  type: git
+  location: https://github.com/dmjio/miso
+  tag: 6f0ecf90762a3bf8a5a927fcb2425590029eb4dd
+
+allow-newer:
+  all:base,
+  all:ghc-experimental

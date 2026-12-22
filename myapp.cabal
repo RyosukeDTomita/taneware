@@ -12,6 +12,7 @@ common warnings
 library
     import:           warnings
     exposed-modules:  MyApp
+                    , Timer
     hs-source-dirs:   src
     build-depends:    base >=4.21 && <5
                     , text

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ポモドーロ</title>
+    <style>
+      body { font-family: sans-serif; text-align: center; margin: 15vh 16px; }
+      button { font-size: 1.1rem; padding: 8px 16px; }
+    </style>
+  </head>
+  <body>
+    <h1>準備中(動作確認用の仮ページ)</h1>
+    <p>ボタンを押すと小窓が開き、10秒後に点滅します。</p>
+    <button id="test">10秒テスト</button>
+    <script src="pip.js"></script>
+    <script>
+      document.getElementById("test").addEventListener("click", () => {
+        pomodoro.open();
+        setTimeout(() => pomodoro.render("00:10", "動作確認"), 500);
+        setTimeout(() => pomodoro.finish("動作確認"), 10000);
+      });
+    </script>
+  </body>
+</html>

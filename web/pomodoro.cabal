@@ -1,0 +1,13 @@
+cabal-version: 2.4
+name: pomodoro
+version: 0.1.0.0
+
+executable pomodoro
+  main-is: Main.hs
+  other-modules: Timer
+  hs-source-dirs: app ../src
+  build-depends:
+    base,
+    miso
+  default-language: GHC2021
+  ghc-options: -Wall

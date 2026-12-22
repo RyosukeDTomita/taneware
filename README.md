@@ -8,6 +8,35 @@ Nix flakeベースのHaskellプロジェクトテンプレート。
 
 ---
 
+## POMODORO
+
+音を鳴らさず、画面で知らせるポモドーロタイマー。
+https://ryosukedtomita.github.io/taneware/
+
+25分でやることを宣言して開始すると、常に最前面の小窓(Document Picture-in-Picture)が開き、時間になると点滅する。
+対応ブラウザはChrome / Edge。
+
+| パス | 内容 |
+| --- | --- |
+| `src/Timer.hs` | 状態遷移(純粋なロジック、`test/Spec.hs`でテストする) |
+| `web/app/Main.hs` | [miso](https://github.com/dmjio/miso)の画面 |
+| `web/static/` | PiPと通知の薄いJSラッパー、Web Worker |
+| `web/public/` | ビルド結果。GitHub Pagesにそのまま公開する |
+
+```shell
+cd web
+nix-shell    # 初回はGHC JSクロスコンパイラのビルドに時間がかかる
+cabal update
+make build
+make serve   # http://127.0.0.1:8000/?seconds=60 なら1分で確認できる
+```
+
+CIでクロスコンパイラをビルドすると時間がかかりすぎるため、手元でビルドした`web/public/`をコミットして公開する。
+
+macOSで通知を残すには、システム設定 → 通知 → Google Chromeの通知スタイルを「通知パネル」にする。
+
+---
+
 ## HOW TO USE
 
 ### Initial Set Up
