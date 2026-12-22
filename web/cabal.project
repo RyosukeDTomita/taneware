@@ -8,3 +8,12 @@ source-repository-package
 allow-newer:
   all:base,
   all:ghc-experimental
+
+-- ghcjs-base は aeson の版を指定していないため、古い版が選ばれないようにする。
+constraints: aeson >= 2
+
+-- macOS の emar は既定の形式だと .a の中身に改行を詰めるため、wasm-ld が
+-- "section too large" で失敗する。詰め物のない GNU 形式にする。
+if arch(javascript)
+  package *
+    ar-options: --format=gnu

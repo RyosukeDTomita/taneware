@@ -23,4 +23,12 @@ native.mkShell {
     pkgs.pkgsCross.ghcjs.haskell.packages.ghc9122.ghc
     native.cabal-install
   ];
+  # Emscriptenはキャッシュに書き込むが、Nixストアは読み取り専用なのでコピーして使う。
+  shellHook = ''
+    export EM_CACHE="$PWD/.em-cache"
+    if [ ! -d "$EM_CACHE" ]; then
+      cp -r ${native.emscripten}/share/emscripten/cache "$EM_CACHE"
+      chmod -R u+w "$EM_CACHE"
+    fi
+  '';
 }
