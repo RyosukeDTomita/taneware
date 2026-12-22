@@ -13,7 +13,8 @@ Nix flakeベースのHaskellプロジェクトテンプレート。
 音を鳴らさず、画面で知らせるポモドーロタイマー。
 https://ryosukedtomita.github.io/taneware/
 
-25分でやることを宣言して開始すると、常に最前面の小窓(Document Picture-in-Picture)が開き、時間になると点滅する。
+やることと時間(1〜60分、初期値25分)を指定して開始すると、常に最前面の小窓(Document Picture-in-Picture)が開き、時間になると点滅する。
+残り時間は一周60分の扇形と数字で表示する。
 対応ブラウザはChrome / Edge。
 
 | パス | 内容 |

@@ -6,7 +6,7 @@ JS = --with-compiler=javascript-unknown-ghcjs-ghc --with-hc-pkg=javascript-unkno
 build:
 	cabal build $(JS) exe:pomodoro
 	rm -rf public && cp -r static public
-	cp "$$(cabal list-bin $(JS) exe:pomodoro).jsexe/all.js" public/
+	cp "$$(cabal list-bin $(JS) exe:pomodoro | tail -n 1).jsexe/all.js" public/
 
 # PiP と通知は localhost か HTTPS でのみ動く
 serve:

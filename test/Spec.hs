@@ -39,3 +39,18 @@ main = hspec $ do
     it "formats as mm:ss, rounding seconds up" $
       map Timer.formatRemaining [1500000, 59001, 0]
         `shouldBe` ["25:00", "01:00", "00:00"]
+
+    it "accepts whole minutes within the range" $
+      map Timer.parseMinutes ["1", "25", "60"]
+        `shouldBe` [Just 1, Just 25, Just 60]
+
+    it "rejects minutes out of range or not a whole number" $
+      map Timer.parseMinutes ["", "0", "-5", "61", "1.5", "abc"]
+        `shouldBe` replicate 6 Nothing
+
+    it "converts minutes to milliseconds" $
+      Timer.minutesToMillis 25 `shouldBe` 1500000
+
+    it "maps the remaining time to a 60 minute dial" $
+      map Timer.dialDegrees [0, 900000, 3600000, 7200000]
+        `shouldBe` [0, 90, 360, 360]
