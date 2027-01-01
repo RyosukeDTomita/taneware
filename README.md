@@ -81,8 +81,12 @@ GHC JSバックエンドの環境はflakeとは別に`web/shell.nix`で用意し
 ```shell
 cd web
 nix-shell --run "cabal update"   # 初回のみ。GHC JSクロスコンパイラのビルドに時間がかかる
-make build   # web/static/ とビルドした all.js を web/public/ にまとめる(nix-shellの外なら自動で入る)
-make serve   # http://127.0.0.1:8000/
+nix-shell --run 'make build && make serve'
+```
+
+```shell
+# one linerバージョン
+cd web && nix-shell --run 'make build && make serve' && cd ../
 ```
 
 > [!TIP]
