@@ -100,14 +100,14 @@ viewModel m =
       [ Html.h1_
           []
           [ Miso.text $ case parsedMinutes m of
-              Just minutes -> "この" <> Miso.ms minutes <> "分でやること"
-              Nothing -> "この時間でやること"
+              Just minutes -> "What will you do in " <> Miso.ms minutes <> " minutes?"
+              Nothing -> "What will you do?"
           ],
         Html.form_
           [Html.onSubmit Start]
           [ Html.input_
               [ Property.value_ $ declarationInput m,
-                Property.placeholder_ "例: 設計書のレビューを終わらせる",
+                Property.placeholder_ "e.g. Finish reviewing the design doc",
                 Property.autofocus_ True,
                 Html.onInput SetDeclaration
               ],
@@ -115,7 +115,7 @@ viewModel m =
               []
               [ Html.label_
                   []
-                  [ Miso.text "時間 ",
+                  [ Miso.text "Duration ",
                     Html.input_
                       [ Property.type_ "number",
                         Property.class_ "minutes",
@@ -124,24 +124,23 @@ viewModel m =
                         Property.value_ $ minutesInput m,
                         Html.onInput SetMinutes
                       ],
-                    Miso.text " 分"
+                    Miso.text " min"
                   ]
               ],
             Html.button_
               [Property.type_ "submit"]
-              [Miso.text "宣言して開始"]
+              [Miso.text "Commit & Start"]
           ]
       ]
     Timer.Running declaration end ->
-      [ Html.h1_ [] [Miso.text $ declarationToMisoString declaration],
-        dial (currentAt m) end,
-        Html.button_ [Html.onClick Stop] [Miso.text "中止"],
-        Html.p_ [] [Miso.text "このタブは閉じないでください。"]
+      [ dial declaration (currentAt m) end,
+        Html.button_ [Html.onClick Stop] [Miso.text "Stop"],
+        Html.p_ [] [Miso.text "Keep this tab open."]
       ]
     Timer.Finished declaration ->
-      [ Html.h1_ [] [Miso.text "時間です"],
+      [ Html.h1_ [] [Miso.text "Time's up!"],
         Html.p_ [] [Miso.text $ declarationToMisoString declaration],
-        Html.button_ [Html.onClick Stop] [Miso.text "次の宣言へ"]
+        Html.button_ [Html.onClick Stop] [Miso.text "Next"]
       ]
 
 -- | 毎秒 Tick を送る
@@ -181,11 +180,17 @@ clock t end = Miso.ms $ Timer.formatRemaining t end
 degrees :: Timer.Millis -> Timer.Millis -> Miso.MisoString
 degrees t end = Miso.ms (Timer.dialDegrees t end) <> "deg"
 
--- | 残り時間の円。中央に数字を表示する。
-dial :: Timer.Millis -> Timer.Millis -> View
-dial t end =
+-- | 残り時間の計器。中央に数字、上部の帯に宣言を表示する。見た目は static/dial.css にある。
+dial :: Timer.Declaration -> Timer.Millis -> Timer.Millis -> View
+dial declaration t end =
   Html.div_
     [ Property.class_ "dial",
       CSS.styleInline_ $ "--angle: " <> degrees t end
     ]
-    [Html.span_ [] [Miso.text $ clock t end]]
+    [ Html.div_ [Property.class_ "dial-clock"] [Miso.text $ clock t end],
+      Html.h1_
+        [ Property.class_ "dial-banner",
+          Property.title_ $ declarationToMisoString declaration
+        ]
+        [Html.span_ [] [Miso.text $ declarationToMisoString declaration]]
+    ]

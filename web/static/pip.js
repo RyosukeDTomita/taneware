@@ -3,19 +3,19 @@
   let pip = null;
   let notification = null;
 
+  // 計器の見た目は dial.css でタブと共有する
   const style = `
     body { margin: 0; height: 100vh; display: flex; flex-direction: column;
       align-items: center; justify-content: center; font-family: sans-serif;
       background: #222; color: #fff; text-align: center; }
-    #dial { width: min(90vw, calc(100vh - 48px)); aspect-ratio: 1; flex: none;
-      border-radius: 50%; display: flex; align-items: center; justify-content: center;
-      background: conic-gradient(#fff calc(360deg - var(--angle, 0deg)), #d32f2f 0); }
-    #clock { width: 62%; aspect-ratio: 1; border-radius: 50%; background: #fff; color: #222;
-      display: flex; align-items: center; justify-content: center;
-      font-size: min(13vw, 13vh); font-variant-numeric: tabular-nums; }
-    #declaration { font-size: 13px; padding: 4px 8px 0; overflow-wrap: anywhere; }
-    body.alert { animation: blink 1s steps(1) infinite; }
-    @keyframes blink { 0% { background: #d00; } 50% { background: #fd0; color: #000; } }
+    .dial { width: min(96vw, 96vh); flex: none; }
+    body.alert { animation: blink 1s steps(1) 5, power-down 2s 5s forwards; }
+    @keyframes blink { 0% { background: #d00; } 50% { background: #fd0; } }
+    @keyframes power-down {
+      0%, 15% { background: #d00; } 16%, 32% { background: #444; }
+      33%, 45% { background: #d00; } 46%, 62% { background: #444; }
+      63%, 70% { background: #d00; } 100% { background: #555; }
+    }
   `;
 
   const show = (clock, angle, declaration, alert) => {
@@ -25,6 +25,7 @@
     doc.getElementById("dial").style.setProperty("--angle", angle);
     doc.getElementById("declaration").textContent = declaration;
     doc.body.classList.toggle("alert", alert);
+    doc.getElementById("dial").classList.toggle("alert", alert);
   };
 
   window.pomodoro = {
@@ -56,15 +57,18 @@
       if ("documentPictureInPicture" in window) {
         try {
           const opened = await documentPictureInPicture.requestWindow({
-            width: 220,
+            width: 240,
             height: 240,
             // 前回の小窓の大きさを引き継がない
             preferInitialWindowPlacement: true,
           });
           const css = opened.document.createElement("style");
           css.textContent = style;
-          opened.document.head.append(css);
-          opened.document.body.innerHTML = '<div id="dial"><div id="clock"></div></div><div id="declaration"></div>';
+          const dialCss = opened.document.createElement("link");
+          dialCss.rel = "stylesheet";
+          dialCss.href = new URL("dial.css", location.href).href;
+          opened.document.head.append(dialCss, css);
+          opened.document.body.innerHTML = '<div id="dial" class="dial"><div id="clock" class="dial-clock"></div><div class="dial-banner"><span id="declaration"></span></div></div>';
           opened.addEventListener("pagehide", () => { if (pip === opened) pip = null; });
           pip = opened;
         } catch (e) {
@@ -81,10 +85,10 @@
     },
 
     finish(declaration) {
-      show("時間です", "0deg", declaration, true);
-      document.title = "⏰ 時間です";
+      show("Time's up!", "0deg", declaration, true);
+      document.title = "⏰ Time's up!";
       if ("Notification" in window && Notification.permission === "granted") {
-        notification = new Notification("時間です", {
+        notification = new Notification("Time's up!", {
           body: declaration,
           requireInteraction: true,
           silent: true,
@@ -97,7 +101,7 @@
       pip = null;
       notification?.close();
       notification = null;
-      document.title = "ポモドーロ";
+      document.title = "Pomodoro";
     },
 
     onTick(callback) {

@@ -19,14 +19,16 @@ Picture-in-Pictureに対応しているブラウザ
 | --- | --- |
 | Chrome | ✅ |
 | Edge | ✅ |
+| Firefox | ✅ (151以降) |
+| Safari | ❌ |
 
 ---
 
 ## HOW TO USE
 
 1. [https://ryosukedtomita.github.io/taneware/](https://ryosukedtomita.github.io/taneware/)を開く。
-1. 「この25分でやること」にやることを書き、時間(5〜60分、初期値25分)を指定する。
-1. 「宣言して開始」を押すと、常に最前面の小窓(Document Picture-in-Picture)が開く。
+1. 「What will you do in 25 minutes?」の下にやることを書き、時間(5〜60分、初期値25分)を指定する。
+1. 「Commit & Start」を押すと、常に最前面の小窓(Document Picture-in-Picture)が開く。
 1. 指定した時間はブラウザ(`localStorage`)に保存され、次回も同じ時間で始まる。
 
 > [!TIP]
@@ -40,6 +42,7 @@ Picture-in-Pictureに対応しているブラウザ
 
 - src/: 純粋なロジック
 - web/app/: Misoで書いたコード
+- web/static/dial.css: 残り時間の計器の見た目(タブと小窓で共有)
 - web/static/pip.js: misoが用意していないブラウザの機能を使うためのリソース
 
 2種類のcabalの使い分けは以下
@@ -68,9 +71,8 @@ GHC JSバックエンドの環境はflakeとは別に`web/shell.nix`で用意し
 
 ```shell
 cd web
-nix-shell    # 初回はGHC JSクロスコンパイラのビルドに時間がかかる
-cabal update
-make build   # web/static/ とビルドした all.js を web/public/ にまとめる
+nix-shell --run "cabal update"   # 初回のみ。GHC JSクロスコンパイラのビルドに時間がかかる
+make build   # web/static/ とビルドした all.js を web/public/ にまとめる(nix-shellの外なら自動で入る)
 make serve   # http://127.0.0.1:8000/
 ```
 

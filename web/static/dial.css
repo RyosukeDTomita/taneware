@@ -1,0 +1,95 @@
+/* 残り時間の計器。タブ(Main.hs の dial)と小窓(pip.js)の両方で使う。
+   一周60分で、目盛り1本(12deg)が2分。0は真下で、時計回りに増える。
+   --angle に残り時間の角度を渡す。2分単位に切り上げ、目盛りを1本ずつ消す。 */
+.dial {
+  --face: #141b3c;
+  --spent: #47688a;
+  position: relative;
+  container-type: inline-size;
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--face);
+  box-shadow: inset 0 0 0 1.5cqw #3a3f4a;
+  overflow: hidden;
+  font-family: sans-serif;
+  text-align: center;
+}
+
+/* 目盛り。上から順に、区切り線、使い終わった分、残り時間のゾーン
+   (赤: 4分まで、白: 10分まで、黄: 20分まで、緑: それ以上) */
+.dial::before {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  background:
+    repeating-conic-gradient(from 180deg, var(--face) 0 1deg, transparent 0 11deg, var(--face) 0 12deg),
+    conic-gradient(from 180deg, transparent round(up, var(--angle, 0deg), 12deg), var(--spent) 0),
+    conic-gradient(from 180deg, #e5242c 24deg, #f5f5f5 0 60deg, #ffe21f 0 120deg, #19c832 0);
+}
+
+.dial-clock {
+  position: absolute;
+  inset: 24%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--face);
+  color: #ffa04d;
+  font-size: 17cqw;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 終了時は目盛り全体を5回点滅させ、明滅しながら色を落として灰色で止める。
+   小窓の背景(pip.js の body.alert)と時間を揃えること。 */
+.dial.alert {
+  animation:
+    dial-blink 1s steps(1) 5,
+    dial-power-down 2s 5s forwards;
+}
+.dial.alert .dial-clock {
+  font-size: 9.5cqw;
+}
+@keyframes dial-blink {
+  0% { --spent: #d00; }
+  50% { --spent: #fd0; }
+}
+@keyframes dial-power-down {
+  0%, 15% { --spent: #d00; filter: none; }
+  16%, 32% { --spent: #d00; filter: grayscale(1) brightness(0.6); }
+  33%, 45% { --spent: #d00; filter: none; }
+  46%, 62% { --spent: #d00; filter: grayscale(1) brightness(0.6); }
+  63%, 70% { --spent: #d00; filter: none; }
+  100% { --spent: #888; filter: grayscale(1) brightness(0.8); }
+}
+
+/* 宣言の帯。上下は警告の縞 */
+.dial-banner {
+  position: absolute;
+  top: 12%;
+  left: 18%;
+  right: 18%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 3cqw 2cqw;
+  border: 0.8cqw solid #1a0d12;
+  background:
+    linear-gradient(#e5243b, #e5243b) center / 100% calc(100% - 4cqw) no-repeat,
+    repeating-linear-gradient(-45deg, #1a0d12 0 2cqw, #e5243b 0 4cqw);
+  color: #1a0d12;
+  font-size: 7cqw;
+  font-weight: 900;
+  line-height: 1.2;
+}
+/* 長い宣言は2行で省略する */
+.dial-banner span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
