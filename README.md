@@ -143,7 +143,6 @@ hoogle server --local
 - パッケージはnixpkgs経由で取得し、Hackageからは取得しない。
   - `cabal.project`にもHackageを参照させないように設定済み
   - Web側(`web/pomodoro.cabal`)は例外で、`web/cabal.project`でmisoをgitから取得し、それ以外はHackageから取得する
-- .ghciでデフォルトでimportするライブラリは`/sync-ghci`SKILLSで行う。
 
 ### GHCのバージョンを上げる
 
