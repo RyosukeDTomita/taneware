@@ -52,7 +52,6 @@ https://ryosukedtomita.github.io/taneware/
 | `web/app/Main.hs` | misoの画面 |
 | `web/static/` | PiPと通知の薄いJSラッパー、Web Worker |
 | `web/public/` | ビルド結果。GitHub Pagesにそのまま公開する |
-| `app/`, `src/MyApp.hs` | テンプレート由来のネイティブ実行ファイル |
 
 ### Initial Set Up
 
@@ -94,27 +93,6 @@ runghc -isrc test/Spec.hs
 nix flake check
 ```
 
-### run locally
-
-```shell
-cabal run myapp
-# 引数を渡したい場合
-cabal run myapp -- <ARG>
-```
-
-```shell
-runghc -isrc -iapp app/Main.hs Haskell
-```
-
-### build
-
-```shell
-# nix storeに動的リンクしたバイナリ
-nix build
-# musl静的バイナリは初回はソースビルドになり遅いが、Nixユーザ以外に配れるバイナリを作れる。
-nix build .#static
-```
-
 ### formatter
 
 - treefmt
@@ -136,7 +114,7 @@ nix flake check
 
 ### tricorder
 
-ファイル変更を監視し、lib/exe/testを継続的にビルド・テストする(devShellに同梱)。設定は`.tricorder.yaml`。
+ファイル変更を監視し、lib/testを継続的にビルド・テストする(devShellに同梱)。設定は`.tricorder.yaml`。
 
 ```shell
 tricorder ui
@@ -169,7 +147,7 @@ hoogle server --local
 
 ### GHCのバージョンを上げる
 
-`flake.nix`の`ghcVersion`を変更する(`hpkgs` / `packages.static` / `treefmt.nix`のormolu・hlintはここを参照する)。
+`flake.nix`の`ghcVersion`を変更する(`hpkgs` / `treefmt.nix`のormolu・hlintはここを参照する)。
 `myapp.cabal`の`base`の下限も合わせて変更する。
 Web側のGHCは`web/shell.nix`の`ghc9122`で別に指定している。
 

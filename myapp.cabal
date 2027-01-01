@@ -1,7 +1,7 @@
 cabal-version:      3.0
 name:               myapp
 version:            0.1.0.0
-synopsis:           Haskell project template
+synopsis:           Silent pomodoro timer
 license:            MIT
 author:             RyosukeDTomita
 build-type:         Simple
@@ -11,20 +11,9 @@ common warnings
 
 library
     import:           warnings
-    exposed-modules:  MyApp
-                    , Timer
+    exposed-modules:  Timer
     hs-source-dirs:   src
     build-depends:    base >=4.21 && <5
-                    , text
-    default-language: GHC2021
-
-executable myapp
-    import:           warnings
-    main-is:          Main.hs
-    hs-source-dirs:   app
-    build-depends:    base >=4.21 && <5
-                    , myapp
-                    , text
     default-language: GHC2021
 
 test-suite myapp-test
@@ -35,5 +24,4 @@ test-suite myapp-test
     build-depends:    base >=4.21 && <5
                     , myapp
                     , hspec
-                    , text
     default-language: GHC2021

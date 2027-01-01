@@ -61,7 +61,6 @@
           fileset = pkgs.lib.fileset.unions [
             ./myapp.cabal
             ./src
-            ./app
             ./test
           ];
         };
@@ -88,13 +87,9 @@
               touch $out
             '';
 
-        # `nix build`で実行バイナリを生成する(nix storeに動的リンクする開発用)。
+        # `nix build`でライブラリ(Timer)をビルドする。
         # callCabal2nixはビルド時にtest-suiteも実行する。
         packages.default = myapp;
-        # musl静的バイナリ
-        packages.static = pkgs.haskell.lib.justStaticExecutables (
-          pkgs.pkgsStatic.haskell.packages.${ghcVersion}.callCabal2nix "myapp" projectSrc { }
-        );
 
         # cabalはHackageではなく、nixからパッケージを取得する
         devShells.default = hpkgs.shellFor {
