@@ -1,4 +1,4 @@
-# taneware
+# taneware: a static web app for Pomodoro Timer
 
 [![test](https://github.com/RyosukeDTomita/taneware/actions/workflows/test.yml/badge.svg)](https://github.com/RyosukeDTomita/taneware/actions/workflows/test.yml)
 [![pages](https://github.com/RyosukeDTomita/taneware/actions/workflows/pages.yml/badge.svg)](https://github.com/RyosukeDTomita/taneware/actions/workflows/pages.yml)
@@ -7,9 +7,18 @@
 
 ## ABOUT
 
-- 人がいる場所でも使えるよう、音を鳴らさず、画面をPicture-in-Pictureで開き常に最前面に配置し、時間がくると点滅して知らせるポモドロタイマーの静的Webアプリ
-- [GitHub Pagese](https://ryosukedtomita.github.io/taneware/)でホストしている。
-- 画面は[miso](https://github.com/dmjio/miso)で書き、GHCのJavaScriptバックエンドでブラウザ向けにビルドしている。
+Haskell製ポモドーロアプリ
+
+画面は[miso](https://github.com/dmjio/miso)で書き、GHCのJavaScriptバックエンドでブラウザ向けにビルドしている。
+
+### Features
+
+職場での使いやすさを追求している。
+
+- 音を鳴らさず、画面をPicture-in-Pictureで開き常に最前面に配置し、時間がくると点滅して知らせる
+- 静的なWebアプリ。[GitHub Pages](https://ryosukedtomita.github.io/taneware/)でホストしている。
+  - やることの入力内容は保存しない(時間と明暗の設定だけブラウザに保存する)
+  - インストール不要
 
 ### supported
 

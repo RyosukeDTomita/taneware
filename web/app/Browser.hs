@@ -9,6 +9,7 @@ module Browser
     loadMinutes,
     saveMinutes,
     testDuration,
+    toggleTheme,
     open,
     render,
     finish,
@@ -51,6 +52,10 @@ testDuration = do
   value <- pomodoro Miso.# "testDuration" $ ()
   duration <- Miso.fromJSValUnchecked value
   pure $ if duration > 0 then Just duration else Nothing
+
+-- | タブの明暗を切り替えて保存する。表示中の明暗はブラウザが知っているので Model には持たない。
+toggleTheme :: IO ()
+toggleTheme = callPomodoro "toggleTheme" []
 
 -- | 小窓(PiP)を開く。ユーザー操作の直後でないと開けない。
 open :: IO ()

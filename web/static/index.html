@@ -3,13 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
     <title>Pomodoro</title>
     <link rel="stylesheet" href="dial.css" />
     <style>
+      /* 入力欄やボタンの色は color-scheme に任せる。暗い背景は小窓(pip.js)と同じ色 */
+      :root { color-scheme: light dark; background: light-dark(#fff, #222); }
       body { font-family: sans-serif; text-align: center; margin: 15vh 16px; }
       input { font-size: 1.1rem; padding: 8px; width: min(32rem, 90%); }
       input.minutes { width: 5rem; text-align: right; }
       button { font-size: 1.1rem; padding: 8px 16px; margin: 8px; }
+      .star { display: inline-block; margin-top: 32px; font-size: 0.8rem; color: light-dark(#666, #aaa); }
+      .theme { position: fixed; top: 8px; right: 8px; padding: 4px 8px; border: none; background: none; }
       h1 { overflow-wrap: anywhere; }
       .dial { width: min(90vw, 60vh, 400px); margin: 16px auto; }
     </style>

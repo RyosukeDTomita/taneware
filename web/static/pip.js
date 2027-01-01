@@ -28,6 +28,18 @@
     doc.getElementById("dial").classList.toggle("alert", alert);
   };
 
+  // 明暗の切り替え。theme は "light" か "dark"。空文字なら OS の設定に従う
+  const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+  const applyTheme = (theme) => {
+    document.documentElement.style.colorScheme = theme;
+  };
+  // 描画前に反映して、読み込み時のちらつきを防ぐ
+  try {
+    applyTheme(localStorage.getItem("pomodoro.theme") ?? "");
+  } catch {
+    // ストレージが使えなければ OS の設定に従う
+  }
+
   window.pomodoro = {
     // ?seconds=60 で短くして動作確認できる。指定がなければ 0
     testDuration() {
@@ -49,6 +61,21 @@
         localStorage.setItem("pomodoro.minutes", minutes);
       } catch (e) {
         console.warn("時間を保存できませんでした", e);
+      }
+    },
+
+    toggleTheme() {
+      const system = darkQuery.matches ? "dark" : "light";
+      const current = document.documentElement.style.colorScheme || system;
+      const next = current === "dark" ? "light" : "dark";
+      // OS の設定と同じに戻したら、保存を消して OS に従う状態へ戻す
+      const theme = next === system ? "" : next;
+      applyTheme(theme);
+      try {
+        if (theme) localStorage.setItem("pomodoro.theme", theme);
+        else localStorage.removeItem("pomodoro.theme");
+      } catch (e) {
+        console.warn("テーマを保存できませんでした", e);
       }
     },
 

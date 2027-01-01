@@ -26,6 +26,7 @@ data Action
   = SetDeclaration Miso.MisoString
   | SetMinutes Miso.MisoString
   | LoadSettings
+  | ToggleTheme
   | Start
   | Started Timer.Declaration Timer.Millis Timer.Millis
   | Tick Timer.Millis
@@ -65,6 +66,7 @@ updateModel = \case
     case Timer.parseMinutes $ Miso.fromMisoString saved of
       Just _ -> sink $ SetMinutes saved
       Nothing -> pure ()
+  ToggleTheme -> Miso.io_ Browser.toggleTheme
   Start -> do
     m <- Miso.get
     case (parsedDeclaration m, parsedMinutes m) of
@@ -130,7 +132,21 @@ viewModel m =
             Html.button_
               [Property.type_ "submit"]
               [Miso.text "Commit & Start"]
+          ],
+        Html.a_
+          [ Property.class_ "star",
+            Property.href_ "https://github.com/RyosukeDTomita/taneware",
+            Property.target_ "_blank",
+            Property.rel_ "noopener"
           ]
+          [Miso.text "★ Star on GitHub"],
+        Html.button_
+          [ Property.class_ "theme",
+            Property.type_ "button",
+            Property.title_ "Toggle dark mode",
+            Html.onClick ToggleTheme
+          ]
+          [Miso.text "◐"]
       ]
     Timer.Running declaration end ->
       [ dial declaration (currentAt m) end,
