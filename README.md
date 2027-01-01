@@ -51,7 +51,7 @@ https://ryosukedtomita.github.io/taneware/
 | `src/Timer.hs` | 状態遷移(純粋なロジック、`test/Spec.hs`でテストする) |
 | `web/app/Main.hs` | misoの画面 |
 | `web/static/` | PiPと通知の薄いJSラッパー、Web Worker |
-| `web/public/` | ビルド結果。GitHub Pagesにそのまま公開する |
+| `web/public/` | `make build`の成果物(Git管理外)。GitHub Actionsでビルドして公開する |
 
 ### Initial Set Up
 
@@ -152,14 +152,21 @@ Web側のGHCは`web/shell.nix`の`ghc9122`で別に指定している。
 
 ### Release (GitHub Pages)
 
-CIでGHC JSクロスコンパイラをビルドすると時間がかかりすぎるため、手元でビルドした`web/public/`をコミットして公開する。
-`main`の`web/public/`が変わると`.github/workflows/pages.yml`がGitHub Pagesにデプロイする。
+`main`の`web/`か`src/Timer.hs`が変わると、`.github/workflows/pages.yml`がGitHub Actions上で`make build`を実行し、`web/public/`をGitHub Pagesにデプロイする。
+`web/public/`はビルドの成果物なのでGit管理しない。
 
-```shell
-cd web
-nix-shell
-make build
-git add public
-git commit -m "build: update web/public"
-git push origin main
-```
+#### 1. Cachixの準備
+
+GHC JSクロスコンパイラはcache.nixos.orgに無く、ソースからのビルドは数時間かかる。
+そのため、初回のビルド結果を自前のCachix(`taneware`)にpushし、2回目以降はそこから取得する。
+
+- [Cachix](https://app.cachix.org/)で`taneware`という名前のキャッシュを作る
+- キャッシュの書き込み用トークンをGitHub Secretsの`CACHIX_AUTH_TOKEN`に登録する
+
+#### 2. 初回のビルド
+
+初回のビルドはクロスコンパイラをソースからビルドするため、数時間かかる(`timeout-minutes`は上限の360分)。
+ジョブが終わるとビルド結果がCachixにpushされ、次からはキャッシュから取得する。
+misoなどのcabal依存は`actions/cache`でキャッシュする。
+
+`web/shell.nix`のnixpkgsを変えるとクロスコンパイラが変わるため、次のビルドは再び初回と同じ時間がかかる。

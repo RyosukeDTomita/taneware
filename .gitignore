@@ -27,3 +27,5 @@ cabal.project.local~
 .HTF/
 .ghc.environment.*
 .em-cache/
+# make build の成果物。GitHub Actions(pages.yml)でビルドする
+web/public/
