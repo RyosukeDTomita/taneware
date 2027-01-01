@@ -45,7 +45,8 @@ Picture-in-Pictureに対応しているブラウザ
 
 ---
 
-## For Developer Memo
+<details>
+<summary><h2>For Developer Memo</h2></summary>
 
 ### Directory Structure
 
@@ -168,3 +169,5 @@ tricorder test suites
 
 1. GitHub Pages --> Build and deployment --> SourceをGitHub Actionsに
 1. Actions --> Workflow permissions --> Read and write permissions
+
+</details>
