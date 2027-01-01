@@ -4,7 +4,10 @@ version: 0.1.0.0
 
 executable pomodoro
   main-is: Main.hs
-  other-modules: Timer
+  other-modules:
+    Browser
+    Timer
+
   hs-source-dirs: app ../src
   build-depends:
     base,

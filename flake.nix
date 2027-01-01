@@ -15,7 +15,7 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.05";
-    # GitHub Actionsメンテ用ツール(ghalint等)は新しいnixpkgsから取る。
+    # GitHub Actionsメンテ用ツール(ghalint等)とLiquid Haskellは新しいnixpkgsから取る。
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
     treefmt-nix.url = "github:numtide/treefmt-nix";
@@ -84,6 +84,25 @@
               export HOME=$TMPDIR
               cd ${projectSrc}
               cabal check
+              touch $out
+            '';
+
+        # src/Timer.hsの`{-@ ... @-}`をLiquid Haskellで検証する。
+        # JSビルドやHLSにLiquid Haskellを要求しないよう、pluginはファイル内ではなくここで指定する。
+        # 25.05ではliquid-fixpointがbrokenのため、unstableの既定のGHCとその対応版を使う。
+        checks.liquidhaskell =
+          pkgs.runCommand "liquidhaskell-check"
+            {
+              nativeBuildInputs = [
+                (unstablePkgs.haskellPackages.ghcWithPackages (ps: [ ps.liquidhaskell ]))
+                unstablePkgs.z3
+              ];
+              # Timer.hsのコメントと検証結果が日本語を含むため。
+              LANG = "C.UTF-8";
+            }
+            ''
+              cp ${./src/Timer.hs} Timer.hs
+              ghc -fplugin=LiquidHaskell -outputdir out -c Timer.hs
               touch $out
             '';
 

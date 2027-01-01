@@ -1,0 +1,3 @@
+# ルートの cabal.project は web/ を含まないため、HLS に web/ を別プロジェクトとして読ませる。
+cradle:
+  cabal:

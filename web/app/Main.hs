@@ -2,161 +2,111 @@
 {-# LANGUAGE OverloadedStrings #-}
 {-# OPTIONS_GHC -Wunused-imports #-}
 
--- | miso の画面。ブラウザAPIは static/pip.js の window.pomodoro 経由で呼ぶ。
+-- | miso の画面と状態遷移。ブラウザAPIは "Browser" 経由で呼ぶ。
 module Main (main) where
 
-import Miso
+import Browser qualified
+import Data.Maybe (fromMaybe)
+import Miso qualified
 import Miso.CSS qualified as CSS
 import Miso.Html qualified as Html
 import Miso.Html.Property qualified as Property
 import Timer qualified
 
 data Model = Model
-  { declaration :: MisoString,
-    minutesInput :: MisoString,
+  { declarationInput :: Miso.MisoString, -- このタイマーでやること
+    minutesInput :: Miso.MisoString, -- タイマーの時間
     phase :: Timer.Phase,
     currentAt :: Timer.Millis
   }
   deriving (Eq)
 
+-- | 起こりうる出来事の一覧
 data Action
-  = SetDeclaration MisoString
-  | SetMinutes MisoString
+  = SetDeclaration Miso.MisoString
+  | SetMinutes Miso.MisoString
   | LoadSettings
   | Start
-  | Started Timer.Millis Timer.Millis
+  | Started Timer.Declaration Timer.Millis Timer.Millis
   | Tick Timer.Millis
   | Stop
 
-main :: IO ()
-main = startApp defaultEvents app
+-- 親の部品から受け取る値(props)も、全体で共有する値(context)もないので () で固定する。
+type Effect = Miso.Effect () () Model Action
 
-app :: App Model Action
+type View = Miso.View () () Model Action
+
+main :: IO ()
+main = Miso.startApp Miso.defaultEvents app
+
+app :: Miso.App Model Action
 app =
-  (component initialModel updateModel viewModel)
-    { subs = [ticker],
-      mount = Just LoadSettings
+  (Miso.component initialModel updateModel viewModel)
+    { Miso.subs = [ticker],
+      Miso.mount = Just LoadSettings
     }
 
 initialModel :: Model
 initialModel =
   Model
-    { declaration = "",
-      minutesInput = ms Timer.defaultMinutes,
+    { declarationInput = "",
+      minutesInput = Miso.ms Timer.defaultMinutes,
       phase = Timer.Idle,
       currentAt = 0
     }
 
-parsedMinutes :: Model -> Maybe Int
-parsedMinutes m = Timer.parseMinutes $ fromMisoString $ minutesInput m
-
--- | 現在時刻(ミリ秒)
-currentTime :: IO Timer.Millis
-currentTime = do
-  date <- jsg "Date"
-  millis <- date # "now" $ ()
-  fromJSValUnchecked millis
-
--- | Web Worker の tick を受け取る。裏タブの setInterval 間引きを避けるため。
-ticker :: Sub Model Action
-ticker sink _ = do
-  callback <- asyncCallback $ currentTime >>= sink . Tick
-  pomodoro <- jsg "pomodoro"
-  _ <- pomodoro # "onTick" $ [callback]
-  pure ()
-
-callPomodoro :: MisoString -> [MisoString] -> IO ()
-callPomodoro method args = do
-  pomodoro <- jsg "pomodoro"
-  _ <- pomodoro # method $ args
-  pure ()
-
-updateModel :: Action -> Effect context props Model Action
+-- | Actionに対応するEffectを返す
+updateModel :: Action -> Effect
 updateModel = \case
-  SetDeclaration input -> modify $ \m -> m {declaration = input}
-  SetMinutes input -> modify $ \m -> m {minutesInput = input}
-  LoadSettings -> withSink $ \sink -> do
-    pomodoro <- jsg "pomodoro"
-    value <- pomodoro # "loadMinutes" $ ()
-    saved <- fromJSValUnchecked value
-    case Timer.parseMinutes $ fromMisoString saved of
+  SetDeclaration input -> Miso.modify $ \m -> m {declarationInput = input}
+  SetMinutes input -> Miso.modify $ \m -> m {minutesInput = input}
+  LoadSettings -> Miso.withSink $ \sink -> do
+    saved <- Browser.loadMinutes
+    case Timer.parseMinutes $ Miso.fromMisoString saved of
       Just _ -> sink $ SetMinutes saved
       Nothing -> pure ()
   Start -> do
-    m <- get
-    case parsedMinutes m of
-      Just minutes
-        | Timer.canStart $ fromMisoString $ declaration m ->
-            withSink $ \sink -> do
-              -- PiP はユーザー操作の直後でないと開けないので最初に呼ぶ
-              callPomodoro "open" []
-              callPomodoro "saveMinutes" [ms minutes]
-              pomodoro <- jsg "pomodoro"
-              value <- pomodoro # "testDuration" $ ()
-              override <- fromJSValUnchecked value
-              t <- currentTime
-              -- ?seconds= があれば動作確認用にそちらを使う
-              let duration =
-                    if override > 0
-                      then override
-                      else Timer.minutesToMillis minutes
-              sink $ Started duration t
+    m <- Miso.get
+    case (parsedDeclaration m, parsedMinutes m) of
+      (Just declaration, Just minutes) ->
+        Miso.withSink $ \sink -> do
+          -- PiP はユーザー操作の直後でないと開けないので最初に呼ぶ
+          Browser.open
+          Browser.saveMinutes minutes
+          override <- Browser.testDuration
+          t <- Browser.currentTime
+          -- ?seconds= があれば動作確認用にそちらを使う
+          let duration = fromMaybe (Timer.minutesToMillis minutes) override
+          sink $ Started declaration duration t
       _ -> pure ()
-  Started duration t -> do
-    modify $ \m -> m {phase = Timer.start duration t, currentAt = t}
+  Started declaration duration t -> do
+    Miso.modify $ \m -> m {phase = Timer.start declaration duration t, currentAt = t}
     render
   Tick t -> do
-    before <- gets phase
-    modify $ \m -> m {phase = Timer.tick t before, currentAt = t}
+    before <- Miso.gets phase
+    Miso.modify $ \m -> m {phase = Timer.tick t before, currentAt = t}
     case before of
-      Timer.Running _ -> render
+      Timer.Running _ _ -> render
       _ -> pure ()
   Stop -> do
-    modify $ \m -> m {phase = Timer.Idle}
-    io_ $ callPomodoro "close" []
+    Miso.modify $ \m -> m {phase = Timer.Idle}
+    Miso.io_ Browser.close
 
--- | 現在の状態を PiP に反映する
-render :: Effect context props Model Action
-render = do
-  m <- get
-  io_ $ case phase m of
-    Timer.Running end ->
-      callPomodoro
-        "render"
-        [clock (currentAt m) end, degrees (currentAt m) end, declaration m]
-    Timer.Finished -> callPomodoro "finish" [declaration m]
-    Timer.Idle -> pure ()
-
-clock :: Timer.Millis -> Timer.Millis -> MisoString
-clock t end = ms $ Timer.formatRemaining $ Timer.remaining t end
-
--- | 残り時間の扇形の角度(CSS の値)
-degrees :: Timer.Millis -> Timer.Millis -> MisoString
-degrees t end = ms (Timer.dialDegrees $ Timer.remaining t end) <> "deg"
-
--- | 残り時間の円。中央に数字を表示する。
-dial :: Timer.Millis -> Timer.Millis -> View context props Model Action
-dial t end =
-  Html.div_
-    [ Property.class_ "dial",
-      CSS.styleInline_ $ "--angle: " <> degrees t end
-    ]
-    [Html.span_ [] [text $ clock t end]]
-
-viewModel :: Model -> View context props Model Action
+-- | 今の状態=モデルで見える画面を返す
+viewModel :: Model -> View
 viewModel m =
   Html.main_ [] $ case phase m of
     Timer.Idle ->
       [ Html.h1_
           []
-          [ text $ case parsedMinutes m of
-              Just minutes -> "この" <> ms minutes <> "分でやること"
+          [ Miso.text $ case parsedMinutes m of
+              Just minutes -> "この" <> Miso.ms minutes <> "分でやること"
               Nothing -> "この時間でやること"
           ],
         Html.form_
           [Html.onSubmit Start]
           [ Html.input_
-              [ Property.value_ $ declaration m,
+              [ Property.value_ $ declarationInput m,
                 Property.placeholder_ "例: 設計書のレビューを終わらせる",
                 Property.autofocus_ True,
                 Html.onInput SetDeclaration
@@ -165,31 +115,77 @@ viewModel m =
               []
               [ Html.label_
                   []
-                  [ text "時間 ",
+                  [ Miso.text "時間 ",
                     Html.input_
                       [ Property.type_ "number",
                         Property.class_ "minutes",
-                        Property.min_ "1",
-                        Property.max_ $ ms Timer.maxMinutes,
+                        Property.min_ $ Miso.ms Timer.minMinutes,
+                        Property.max_ $ Miso.ms Timer.maxMinutes,
                         Property.value_ $ minutesInput m,
                         Html.onInput SetMinutes
                       ],
-                    text " 分"
+                    Miso.text " 分"
                   ]
               ],
             Html.button_
               [Property.type_ "submit"]
-              [text "宣言して開始"]
+              [Miso.text "宣言して開始"]
           ]
       ]
-    Timer.Running end ->
-      [ Html.h1_ [] [text $ declaration m],
+    Timer.Running declaration end ->
+      [ Html.h1_ [] [Miso.text $ declarationToMisoString declaration],
         dial (currentAt m) end,
-        Html.button_ [Html.onClick Stop] [text "中止"],
-        Html.p_ [] [text "このタブは閉じないでください。"]
+        Html.button_ [Html.onClick Stop] [Miso.text "中止"],
+        Html.p_ [] [Miso.text "このタブは閉じないでください。"]
       ]
-    Timer.Finished ->
-      [ Html.h1_ [] [text "時間です"],
-        Html.p_ [] [text $ declaration m],
-        Html.button_ [Html.onClick Stop] [text "次の宣言へ"]
+    Timer.Finished declaration ->
+      [ Html.h1_ [] [Miso.text "時間です"],
+        Html.p_ [] [Miso.text $ declarationToMisoString declaration],
+        Html.button_ [Html.onClick Stop] [Miso.text "次の宣言へ"]
       ]
+
+-- | 毎秒 Tick を送る
+ticker :: Miso.Sub Model Action
+ticker sink _ = Browser.onTick $ Browser.currentTime >>= sink . Tick
+
+-- | 現在の状態を PiP に反映する
+render :: Effect
+render = do
+  m <- Miso.get
+  Miso.io_ $ case phase m of
+    Timer.Running declaration end ->
+      Browser.render
+        (clock (currentAt m) end)
+        (degrees (currentAt m) end)
+        (declarationToMisoString declaration)
+    Timer.Finished declaration ->
+      Browser.finish $ declarationToMisoString declaration
+    Timer.Idle -> pure ()
+
+-- | Modelから取り出したこれやります宣言の文字列をパース
+parsedDeclaration :: Model -> Maybe Timer.Declaration
+parsedDeclaration m = Timer.parseDeclaration $ Miso.fromMisoString $ declarationInput m
+
+declarationToMisoString :: Timer.Declaration -> Miso.MisoString
+declarationToMisoString declaration = Miso.ms $ Timer.declarationToString declaration
+
+-- | Modelから取り出したタイマーの時間の文字列をパース
+parsedMinutes :: Model -> Maybe Int
+parsedMinutes m = Timer.parseMinutes $ Miso.fromMisoString $ minutesInput m
+
+-- | 残り時間をmm:ssにしてMisoが使える形にする
+clock :: Timer.Millis -> Timer.Millis -> Miso.MisoString
+clock t end = Miso.ms $ Timer.formatRemaining t end
+
+-- | 残り時間の扇形の角度(CSS の値)
+degrees :: Timer.Millis -> Timer.Millis -> Miso.MisoString
+degrees t end = Miso.ms (Timer.dialDegrees t end) <> "deg"
+
+-- | 残り時間の円。中央に数字を表示する。
+dial :: Timer.Millis -> Timer.Millis -> View
+dial t end =
+  Html.div_
+    [ Property.class_ "dial",
+      CSS.styleInline_ $ "--angle: " <> degrees t end
+    ]
+    [Html.span_ [] [Miso.text $ clock t end]]
