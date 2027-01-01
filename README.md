@@ -1,44 +1,58 @@
-# template-repository-haskell <!--fix-me-->
+# taneware
 
+[![test](https://github.com/RyosukeDTomita/taneware/actions/workflows/test.yml/badge.svg)](https://github.com/RyosukeDTomita/taneware/actions/workflows/test.yml)
+[![pages](https://github.com/RyosukeDTomita/taneware/actions/workflows/pages.yml/badge.svg)](https://github.com/RyosukeDTomita/taneware/actions/workflows/pages.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/RyosukeDTomita/taneware/badge)](https://scorecard.dev/viewer/?uri=github.com/RyosukeDTomita/taneware)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ## ABOUT
 
-Nix flakeベースのHaskellプロジェクトテンプレート。
+音を鳴らさず、画面で知らせる[Haskell](https://www.haskell.org/)製のポモドーロタイマー。
 
----
+画面は[miso](https://github.com/dmjio/miso)で書き、GHCのJavaScriptバックエンドでブラウザ向けにビルドしている。
 
-## POMODORO
-
-音を鳴らさず、画面で知らせるポモドーロタイマー。
 https://ryosukedtomita.github.io/taneware/
-
-やることと時間(1〜60分、初期値25分)を指定して開始すると、常に最前面の小窓(Document Picture-in-Picture)が開き、時間になると点滅する。
-残り時間は一周60分の扇形と数字で表示する。
-対応ブラウザはChrome / Edge。
-
-| パス | 内容 |
-| --- | --- |
-| `src/Timer.hs` | 状態遷移(純粋なロジック、`test/Spec.hs`でテストする) |
-| `web/app/Main.hs` | [miso](https://github.com/dmjio/miso)の画面 |
-| `web/static/` | PiPと通知の薄いJSラッパー、Web Worker |
-| `web/public/` | ビルド結果。GitHub Pagesにそのまま公開する |
-
-```shell
-cd web
-nix-shell    # 初回はGHC JSクロスコンパイラのビルドに時間がかかる
-cabal update
-make build
-make serve   # http://127.0.0.1:8000/?seconds=60 なら1分で確認できる
-```
-
-CIでクロスコンパイラをビルドすると時間がかかりすぎるため、手元でビルドした`web/public/`をコミットして公開する。
-
-macOSで通知を残すには、システム設定 → 通知 → Google Chromeの通知スタイルを「通知パネル」にする。
 
 ---
 
 ## HOW TO USE
+
+1. [https://ryosukedtomita.github.io/taneware/](https://ryosukedtomita.github.io/taneware/)を開く。
+1. 「この25分でやること」にやることを書き、時間(1〜60分、初期値25分)を指定する。
+1. 「宣言して開始」を押すと、常に最前面の小窓(Document Picture-in-Picture)が開く。
+1. 時間になると小窓が赤と黄色で点滅し、タブのタイトルが「⏰ 時間です」に変わり、音の鳴らない通知が届く。
+1. 「次の宣言へ」で次のポモドーロに進む。
+
+- 残り時間は一周60分の扇形と数字(`mm:ss`)で表示する。
+- やることが空白だけの場合は開始できない。
+- 指定した時間はブラウザ(`localStorage`)に保存され、次回も同じ時間で始まる。
+- タイマーを動かしているタブは閉じないこと。裏タブでもずれないように、時間はWeb Workerの通知ごとに現在時刻との差で計算している。
+
+### supported
+
+| ブラウザ | 対応 |
+| --- | --- |
+| Chrome | ✅ |
+| Edge | ✅ |
+
+小窓にはDocument Picture-in-Picture APIを使うため、Chrome / Edge以外では小窓が開かない。
+
+> [!TIP]
+> macOSで通知を残すには、システム設定 → 通知 → Google Chromeの通知スタイルを「通知パネル」にする。
+
+---
+
+## For Developer Memo
+
+### ディレクトリ構成
+
+| パス | 内容 |
+| --- | --- |
+| `src/Timer.hs` | 状態遷移(純粋なロジック、`test/Spec.hs`でテストする) |
+| `web/app/Main.hs` | misoの画面 |
+| `web/static/` | PiPと通知の薄いJSラッパー、Web Worker |
+| `web/public/` | ビルド結果。GitHub Pagesにそのまま公開する |
+| `app/`, `src/MyApp.hs` | テンプレート由来のネイティブ実行ファイル |
 
 ### Initial Set Up
 
@@ -52,27 +66,44 @@ direnv allow
 > devShellに含まれるtricorderはhaskell.nixでビルドされるため、キャッシュ(`cache.iog.io` / `tweag-tricorder.cachix.org`)が使えないとGHCからのソースビルドになる。
 > 初回の`nix develop`で`flake.nix`の`nixConfig`を受け入れるか、`nix.conf`に`extra-substituters` / `extra-trusted-public-keys`を追加しておく。
 
-### run locally
+### build web
+
+GHC JSバックエンドの環境はflakeとは別に`web/shell.nix`で用意している。
 
 ```shell
-runghc -isrc -iapp app/Main.hs Haskell
+cd web
+nix-shell    # 初回はGHC JSクロスコンパイラのビルドに時間がかかる
+cabal update
+make build   # web/static/ とビルドした all.js を web/public/ にまとめる
+make serve   # http://127.0.0.1:8000/
 ```
 
-```shell
-cabal run myapp
-```
+> [!TIP]
+> `http://127.0.0.1:8000/?seconds=60`のように`?seconds=`を付けると、指定した秒数で終わるので動作確認しやすい。
 
-```shell
-# 引数を渡したい場合
-cabal run myapp -- <ARG>
-```
+> [!NOTE]
+> PiPと通知はlocalhostかHTTPSでしか動かないため、`file://`で開かず`make serve`を使う。
 
-### test
+### run test
+
+`src/Timer.hs`はブラウザに依存しないので、ネイティブのGHCでテストできる。
 
 ```shell
 runghc -isrc test/Spec.hs
 # nix上でビルドしてtest-suiteを実行する(CIと同じ)
 nix flake check
+```
+
+### run locally
+
+```shell
+cabal run myapp
+# 引数を渡したい場合
+cabal run myapp -- <ARG>
+```
+
+```shell
+runghc -isrc -iapp app/Main.hs Haskell
 ```
 
 ### build
@@ -133,9 +164,25 @@ hoogle server --local
   - `flake.nix`のdevShellは`hpkgs.shellFor`で`.cabal`から依存を読む
 - パッケージはnixpkgs経由で取得し、Hackageからは取得しない。
   - `cabal.project`にもHackageを参照させないように設定済み
+  - Web側(`web/pomodoro.cabal`)は例外で、`web/cabal.project`でmisoをgitから取得し、それ以外はHackageから取得する
 - .ghciでデフォルトでimportするライブラリは`/sync-ghci`SKILLSで行う。
 
 ### GHCのバージョンを上げる
 
 `flake.nix`の`ghcVersion`を変更する(`hpkgs` / `packages.static` / `treefmt.nix`のormolu・hlintはここを参照する)。
 `myapp.cabal`の`base`の下限も合わせて変更する。
+Web側のGHCは`web/shell.nix`の`ghc9122`で別に指定している。
+
+### Release (GitHub Pages)
+
+CIでGHC JSクロスコンパイラをビルドすると時間がかかりすぎるため、手元でビルドした`web/public/`をコミットして公開する。
+`main`の`web/public/`が変わると`.github/workflows/pages.yml`がGitHub Pagesにデプロイする。
+
+```shell
+cd web
+nix-shell
+make build
+git add public
+git commit -m "build: update web/public"
+git push origin main
+```
